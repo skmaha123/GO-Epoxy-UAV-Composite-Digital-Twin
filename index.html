@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GO/Epoxy UAV Composite Digital Twin</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#0a0f17;--pn:#111a27;--pn2:#0d1520;--ln:#22344e;--tx:#dbe5f1;--dim:#8ea2bb;--ac:#38bdf8;--gr:#34d399;--am:#fbbf24;--rd:#f87171;--vi:#a78bfa}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--ln);background:#0c1420;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}header .sub{color:var(--dim);font-size:12.5px}
+.badge{font-size:11px;border:1px solid #6b4a12;background:#1d160b;color:var(--am);padding:3px 8px;border-radius:20px}
+nav{display:flex;gap:4px;padding:8px 18px;border-bottom:1px solid var(--ln);flex-wrap:wrap;background:#0b121c}
+nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:#13243a;border-color:#2b4a70;color:#fff}nav button:hover{color:#fff}
+main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}.pane{display:none}.pane.on{display:block}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.gs{grid-template-columns:330px 1fr}
+@media(max-width:1000px){.g2,.g3,.gs{grid-template-columns:1fr}}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px}.card h3{margin:0 0 10px;font-size:14.5px;font-weight:650}
+.card h3 small{color:var(--dim);font-weight:400;margin-left:6px}
+label.f{display:block;font-size:12.5px;color:var(--dim);margin:8px 0 3px}
+input,select,textarea{background:#0a111c;border:1px solid var(--ln);color:var(--tx);border-radius:7px;padding:6px 8px;font:13px ui-monospace,Menlo,Consolas,monospace;width:100%}
+input[type=range]{padding:0;accent-color:var(--ac)}input[type=checkbox]{width:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.btn{background:#13243a;border:1px solid #2b4a70;color:#e8f1fb;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;flex:0 0 auto}.btn:hover{background:#1a3150}
+.btn.pri{background:#0e4a6e;border-color:#2a8cc4}.btn.pri:hover{background:#13608f}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kpi{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:9px 10px}.kpi .l{font-size:11.5px;color:var(--dim)}.kpi .v{font-size:19px;font-weight:650;margin-top:2px}.kpi .u{font-size:11px;color:var(--dim)}
+canvas.plot{width:100%;height:280px;display:block;background:#070c14;border-radius:9px}
+.cw{position:relative}.cw .png{position:absolute;right:6px;top:5px;font-size:11px;padding:2px 7px;background:#0d1724;border:1px solid var(--ln);border-radius:6px;color:var(--dim);cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border-bottom:1px solid #1b2a3f;padding:5px 7px;text-align:left}th{color:var(--dim);font-weight:600;background:#0d1622;position:sticky;top:0}
+.tw{max-height:360px;overflow:auto;border:1px solid var(--ln);border-radius:9px}
+.note{font-size:12.5px;color:var(--dim);line-height:1.55}.warn{color:var(--am)}.ok{color:var(--gr)}.bad{color:var(--rd)}
+.prov{border:1px solid #6b4a12;background:#17120a;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#f5deb3;line-height:1.55}
+#uav3d{width:100%;height:360px;border-radius:9px;background:#070c14;display:block}
+.pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:12px;border:1px solid var(--ln);color:var(--dim);margin-right:4px}
+.bar{height:6px;background:#0a111c;border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ac)}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>GO/Epoxy UAV Composite Digital Twin</h1>
+  <span class="sub">Graphene oxide–epoxy glass-fibre laminates · virtual testing · environmental ageing · UAV structure · Bayesian & AI</span>
+  <span class="badge" title="Everything this twin produces is model output">Outputs are SIMULATED data</span>
+  <span style="flex:1"></span>
+  <span class="sub">seed <input id="seed" value="2026" style="width:80px;display:inline-block"></span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- ===================== 1 MATERIAL DESIGNER ===================== -->
+<section class="pane" id="p-mat">
+ <div class="grid gs">
+  <div class="card">
+   <h3>Laminate definition</h3>
+   <label class="f">Graphene oxide content: <b id="goL"></b> vol.%</label><input type="range" id="go" min="0" max="6" step="0.1" value="1.5">
+   <label class="f">Reinforcement</label>
+   <select id="fab"><option value="WM">Glass woven mat (EPWM)</option><option value="CM">Glass chopped mat (EPCM)</option><option value="RESIN">Neat epoxy/GO (no fibre)</option></select>
+   <label class="f">Number of layers: <b id="nlL"></b></label><input type="range" id="nl" min="6" max="12" step="1" value="12">
+   <label class="f">Laminate code</label><div id="code" style="font:600 18px ui-monospace,monospace;color:var(--ac)"></div>
+   <div class="note" style="margin-top:10px" id="matNote"></div>
+  </div>
+  <div class="grid">
+   <div class="card"><h3>Predicted properties <small>mean ± 95% interval of specimen scatter</small></h3><div class="kpis" id="matK"></div></div>
+   <div class="grid g3">
+    <div class="card cw"><canvas class="plot" id="cvMU"></canvas></div>
+    <div class="card cw"><canvas class="plot" id="cvME"></canvas></div>
+    <div class="card cw"><canvas class="plot" id="cvMF"></canvas></div>
+   </div>
+   <div class="card"><h3>Laminate comparison at the selected GO content <small>multi-criteria score (UTS, E, flexural, elongation; equal weights, normalised)</small></h3><div class="tw" id="matCmp"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 2 VIRTUAL TEST LAB ===================== -->
+<section class="pane" id="p-test">
+ <div class="grid gs">
+  <div class="card">
+   <h3>Virtual test</h3>
+   <label class="f">Test</label><select id="tType"><option value="tensile">Tensile — ASTM D3039</option><option value="flex">Three-point flexural — ASTM D790</option></select>
+   <label class="f">Specimens (replicates)</label><input id="tN" type="number" value="5" min="1" max="50">
+   <div class="row"><div><label class="f">Width (mm)</label><input id="tW" type="number" value="25"></div><div><label class="f">Gauge / span (mm)</label><input id="tL" type="number" value="250"></div></div>
+   <div class="note" style="margin-top:6px">Material = laminate defined in <b>Material designer</b> (<span id="tCode"></span>). Thickness from the measured specimen sections; flexural span set to 16 × thickness if gauge field is 0.</div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="tRun">▶ Run test</button><button class="btn" id="tCsv">⬇ CSV</button></div>
+   <div class="kpis" id="tK" style="margin-top:10px"></div>
+  </div>
+  <div class="grid">
+   <div class="grid g2"><div class="card"><canvas id="cvUTM" class="plot" style="height:320px"></canvas></div><div class="card cw"><canvas class="plot" id="cvTC" style="height:320px"></canvas></div></div>
+   <div class="card"><h3>Specimen results</h3><div class="tw" id="tTab"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 3 AGEING CHAMBER + BAYES ===================== -->
+<section class="pane" id="p-age">
+ <div class="grid gs">
+  <div class="card">
+   <h3>Environmental ageing chamber</h3>
+   <label class="f">UV index: <b id="uvL"></b></label><input type="range" id="uv" min="3" max="10" step="0.5" value="6">
+   <label class="f">Relative humidity: <b id="rhL"></b> %</label><input type="range" id="rh" min="30" max="95" step="5" value="70">
+   <div class="row"><div><label class="f">T min (°C)</label><input id="tmin" type="number" value="20"></div><div><label class="f">T max (°C)</label><input id="tmax" type="number" value="50"></div></div>
+   <div class="row"><div><label class="f">Duration (days)</label><input id="days" type="number" value="120"></div><div><label class="f">Sample every (days)</label><input id="dint" type="number" value="30"></div></div>
+   <div class="row"><div><label class="f">Specimens / time</label><input id="arep" type="number" value="3"></div><div><label class="f">Allowable (% of S₀)</label><input id="allow" type="number" value="70"></div></div>
+   <label class="f">Mission life for reliability (days)</label><input id="life" type="number" value="365">
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="aRun">▶ Age & infer</button><button class="btn" id="aCsv">⬇ CSV</button></div>
+   <label class="f" style="margin-top:12px">…or paste your own measured data (day, strength MPa) to run the Bayesian inference on real tests</label>
+   <textarea id="aPaste" rows="4" placeholder="0,166.6&#10;30,160.1&#10;60,153.9"></textarea>
+   <button class="btn" id="aReal" style="margin-top:6px">Infer from pasted data</button>
+  </div>
+  <div class="grid">
+   <div class="card"><div class="kpis" id="aK"></div><div class="note" id="aNote" style="margin-top:8px"></div></div>
+   <div class="grid g2"><div class="card cw"><canvas class="plot" id="cvAR"></canvas></div><div class="card cw"><canvas class="plot" id="cvAP"></canvas></div></div>
+   <div class="grid g3"><div class="card cw"><canvas class="plot" id="cvAT"></canvas></div><div class="card cw"><canvas class="plot" id="cvAG"></canvas></div><div class="card cw"><canvas class="plot" id="cvAU"></canvas></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 4 UAV STRUCTURE ===================== -->
+<section class="pane" id="p-uav">
+ <div class="grid gs">
+  <div class="card">
+   <h3>UAV (thesis demonstrator)</h3>
+   <div class="row"><div><label class="f">Mass (kg)</label><input id="um" type="number" value="1.2" step="0.1"></div><div><label class="f">Wingspan (m)</label><input id="us" type="number" value="0.7" step="0.05"></div></div>
+   <div class="row"><div><label class="f">Fuselage L (m)</label><input id="ufl" type="number" value="0.6"></div><div><label class="f">Section (m)</label><input id="ufb" type="number" value="0.12"></div></div>
+   <div class="row"><div><label class="f">Wing chord (m)</label><input id="uc" type="number" value="0.15" step="0.01"></div><div><label class="f">Age (days)</label><input id="uage" type="number" value="0"></div></div>
+   <label class="f">Load case</label>
+   <select id="ucase"><option value="belly">Drop test — belly landing</option><option value="flight">Flight manoeuvre / gust (load factor n)</option><option value="wingtest">Wing bending test (tip load)</option><option value="fustest">Fuselage 3-point bending test</option><option value="nose">Drop test — nose dive</option></select>
+   <label class="f" id="uparL">Drop height (m)</label><input id="upar" type="number" value="3" step="0.5">
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="uRun">▶ Analyse</button><button class="btn" id="uMC">🎲 Monte Carlo (10,000)</button><button class="btn" id="uCsv">⬇ CSV</button></div>
+   <div class="note" style="margin-top:8px">Laminate from Material designer; strengths reduced by the ageing model at the chosen age (UV/RH/T from Ageing chamber). Failure: Tsai–Wu (plane stress, balanced woven), FI &lt; 1 safe.</div>
+  </div>
+  <div class="grid">
+   <div class="grid g2"><div class="card"><canvas id="uav3d"></canvas></div><div class="card"><div class="kpis" id="uK"></div><div class="note" id="uNote" style="margin-top:8px"></div></div></div>
+   <div class="grid g3"><div class="card cw"><canvas class="plot" id="cvU1"></canvas></div><div class="card cw"><canvas class="plot" id="cvU2"></canvas></div><div class="card cw"><canvas class="plot" id="cvU3"></canvas></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 5 AI LAB ===================== -->
+<section class="pane" id="p-ai">
+ <div class="grid gs">
+  <div class="card">
+   <h3>Neural-network surrogate (in browser)</h3>
+   <div class="note">Trains a feed-forward ANN on a twin-generated dataset to predict retained tensile strength from material + environment, then explains it with permutation feature importance (XAI).</div>
+   <label class="f">Training samples</label><input id="mlN" type="number" value="1200">
+   <div class="row"><div><label class="f">Hidden neurons</label><input id="mlH" type="number" value="16"></div><div><label class="f">Epochs</label><input id="mlE" type="number" value="400"></div></div>
+   <label class="f">Label noise (CoV %)</label><input id="mlNz" type="number" value="4">
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="mlRun">▶ Generate & train</button><button class="btn" id="mlCsv">⬇ Dataset + predictions</button></div>
+   <div class="bar" style="margin-top:10px"><i id="mlBar" style="width:0"></i></div>
+   <div class="kpis" id="mlK" style="margin-top:10px"></div>
+  </div>
+  <div class="grid">
+   <div class="grid g3"><div class="card cw"><canvas class="plot" id="cvL1"></canvas></div><div class="card cw"><canvas class="plot" id="cvL2"></canvas></div><div class="card cw"><canvas class="plot" id="cvL3"></canvas></div></div>
+   <div class="card"><h3>What-if with the trained ANN vs the twin</h3><div class="grid g2"><div class="cw"><canvas class="plot" id="cvL4"></canvas></div><div class="note" id="mlNote"></div></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 6 DATA CAMPAIGN ===================== -->
+<section class="pane" id="p-doe">
+ <div class="grid gs">
+  <div class="card">
+   <h3>Design of experiments (virtual campaign)</h3>
+   <label class="f">GO levels (vol.%)</label><input id="dGO" value="0,1.5,3,4.5,6">
+   <label class="f">Reinforcement</label><input id="dFab" value="WM,CM">
+   <label class="f">Layers</label><input id="dNL" value="6,12">
+   <label class="f">UV index</label><input id="dUV" value="3,6,10">
+   <label class="f">RH (%)</label><input id="dRH" value="50,85">
+   <label class="f">Mean temperature (°C)</label><input id="dT" value="35">
+   <label class="f">Ageing days</label><input id="dD" value="0,30,60,90,120">
+   <label class="f">Replicates per cell</label><input id="dR" type="number" value="3">
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="dRun">▶ Run campaign</button><button class="btn" id="dCsv">⬇ CSV</button><button class="btn" id="dJson">⬇ Model card</button></div>
+   <div class="note" id="dInfo" style="margin-top:8px"></div>
+  </div>
+  <div class="grid">
+   <div class="prov" id="provBox"></div>
+   <div class="card"><h3>Dataset preview <small>first 200 rows</small></h3><div class="tw" id="dTab"></div></div>
+   <div class="grid g2"><div class="card cw"><canvas class="plot" id="cvD1"></canvas></div><div class="card cw"><canvas class="plot" id="cvD2"></canvas></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== 7 MODEL CARD ===================== -->
+<section class="pane" id="p-card">
+ <div class="grid g2">
+  <div class="card"><h3>Calibration data (thesis experiments) vs twin</h3><div class="tw" id="cCal"></div>
+   <div class="note" style="margin-top:8px">The material surrogate interpolates the measured data (monotone cubic in GO, linear in layers), so calibration points are reproduced; the independent checks below are not used for calibration.</div>
+   <h3 style="margin-top:14px">Independent checks</h3><div class="tw" id="cChk"></div></div>
+  <div class="card"><h3>Model assumptions <small>editable — changes apply everywhere and are written into every export</small></h3><div class="tw" id="cAss" style="max-height:520px"></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="cReset">Reset to defaults</button></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:14px">
+  <div class="card"><h3>Validity domain</h3><div class="note" id="cDom"></div></div>
+  <div class="card"><h3>Methods text for papers <small>copy into the methodology section</small></h3><textarea id="cMeth" rows="9" readonly></textarea></div>
+ </div>
+</section>
+</main>
+<footer>GO/Epoxy UAV Composite Digital Twin v1.0 · calibrated to S. Maharana, PhD thesis “Study of a graphene-based polymer matrix composite for drone” (BPUT, 2026) · all outputs are model-generated</footer>
+
+<script>
+'use strict';
+/* =============================================================== core utils */
+const $=id=>document.getElementById(id);const VERSION='1.0';
+let RNG;function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function reseed(){RNG=mulberry32((+$('seed').value||1)>>>0)}reseed();
+const rnd=()=>RNG();function randn(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const fmt=(v,d=2)=>Number.isFinite(v)?(+v).toFixed(d):'—';
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1))};
+const quant=(a,q)=>{const s=[...a].sort((x,y)=>x-y);const i=(s.length-1)*q,lo=Math.floor(i);return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(i-lo)};
+function normInv(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416];const pl=.02425;if(p<=0)return-Infinity;if(p>=1)return Infinity;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p<=1-pl){q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+function pchip(xs,ys,x){const n=xs.length;if(x<=xs[0])return ys[0]+(n>1?(ys[1]-ys[0])/(xs[1]-xs[0])*(x-xs[0]):0);if(x>=xs[n-1])return ys[n-1]+(ys[n-1]-ys[n-2])/(xs[n-1]-xs[n-2])*(x-xs[n-1]);
+ const h=[],dl=[];for(let i=0;i<n-1;i++){h.push(xs[i+1]-xs[i]);dl.push((ys[i+1]-ys[i])/h[i])}const m=new Array(n);m[0]=dl[0];m[n-1]=dl[n-2];
+ for(let i=1;i<n-1;i++){if(dl[i-1]*dl[i]<=0)m[i]=0;else{const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/dl[i-1]+w2/dl[i])}}
+ let k=0;while(x>xs[k+1])k++;const t=(x-xs[k])/h[k],t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*ys[k]+(t3-2*t2+t)*h[k]*m[k]+(-2*t3+3*t2)*ys[k+1]+(t3-t2)*h[k]*m[k+1]}
+let DL=null;(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){}})();
+function download(name,text,type='text/csv'){if(DL){DL.save({filename:name,data:text}).catch(e=>{if(e&&e.code!=='declined')alert('Download not available here ('+(e.code||e)+'). Open the twin in a browser to save files.')});return}
+ const b=text instanceof Blob?text:new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function table(el,head,rows){let h='<table><tr>'+head.map(x=>`<th>${x}</th>`).join('')+'</tr>';for(const r of rows)h+='<tr>'+r.map(x=>`<td>${typeof x==='number'?fmt(x,Math.abs(x)>=100?1:3):x}</td>`).join('')+'</tr>';el.innerHTML=h+'</table>'}
+
+/* =============================================================== plotting */
+const PAL=['#38bdf8','#fbbf24','#34d399','#f87171','#a78bfa','#f472b6','#94a3b8','#fb923c'];const SPECS={};
+function plot(id,s){SPECS[id]=s;const cv=$(id);if(!cv||!cv.offsetParent)return;const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);draw(g,r.width,r.height,s)}
+function draw(g,W,H,s){g.fillStyle='#070c14';g.fillRect(0,0,W,H);const L=56,Rm=12,T=s.title?26:12,B=40;const pw=W-L-Rm,ph=H-T-B;
+ let xs=[],ys=[];for(const q of s.series){if(q.mode==='bar'){xs.push(...q.x.map((v,i)=>v-(q.w||0)/2),...q.x.map(v=>v+(q.w||0)/2));ys.push(0,...q.y)}else{xs.push(...q.x);ys.push(...q.y);if(q.y2)ys.push(...q.y2)}}
+ xs=xs.filter(Number.isFinite);ys=ys.filter(Number.isFinite);if(!xs.length)return;let x0=s.xlim?s.xlim[0]:Math.min(...xs),x1=s.xlim?s.xlim[1]:Math.max(...xs),y0=s.ylim?s.ylim[0]:Math.min(...ys),y1=s.ylim?s.ylim[1]:Math.max(...ys);
+ for(const h of s.hl||[]){y0=Math.min(y0,h.y);y1=Math.max(y1,h.y)}if(x1===x0){x0-=1;x1+=1}if(y1===y0){y0-=1;y1+=1}if(!s.ylim){const p=(y1-y0)*.06;y0-=p;y1+=p}
+ const X=v=>L+(v-x0)/(x1-x0)*pw,Y=v=>T+ph-(v-y0)/(y1-y0)*ph;g.font='11px system-ui';g.strokeStyle='#1a2738';g.fillStyle='#8ea2bb';g.lineWidth=1;
+ const tick=(a,b,n)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].find(k=>(b-a)/(st*k)<=n)*st;const o=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)o.push(+v.toPrecision(12));return o};
+ for(const v of tick(x0,x1,7)){g.beginPath();g.moveTo(X(v),T);g.lineTo(X(v),T+ph);g.stroke();g.textAlign='center';g.fillText(s.xticks?(s.xticks[v]??''):+v.toPrecision(4),X(v),T+ph+14)}
+ for(const v of tick(y0,y1,5)){g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.textAlign='right';g.fillText(+v.toPrecision(4),L-5,Y(v)+4)}
+ g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+ for(const h of s.hl||[]){g.strokeStyle=h.c||'#f87171';g.setLineDash([5,4]);g.beginPath();g.moveTo(L,Y(h.y));g.lineTo(L+pw,Y(h.y));g.stroke();g.setLineDash([]);if(h.t){g.fillStyle=h.c||'#f87171';g.textAlign='left';g.fillText(h.t,L+4,Y(h.y)-4)}}
+ for(const v of s.vl||[]){g.strokeStyle=v.c||'#a78bfa';g.setLineDash([5,4]);g.beginPath();g.moveTo(X(v.x),T);g.lineTo(X(v.x),T+ph);g.stroke();g.setLineDash([]);if(v.t){g.fillStyle=v.c||'#a78bfa';g.textAlign='left';g.fillText(v.t,X(v.x)+3,T+11)}}
+ s.series.forEach((q,k)=>{const c=q.c||PAL[k%PAL.length];g.strokeStyle=c;g.fillStyle=c;g.lineWidth=q.lw||1.8;
+  if(q.mode==='band'){g.globalAlpha=.22;g.beginPath();q.x.forEach((v,i)=>i?g.lineTo(X(v),Y(q.y2[i])):g.moveTo(X(v),Y(q.y2[i])));for(let i=q.x.length-1;i>=0;i--)g.lineTo(X(q.x[i]),Y(q.y[i]));g.closePath();g.fill();g.globalAlpha=1;return}
+  if(q.mode==='bar'){g.globalAlpha=.8;q.x.forEach((v,i)=>{const w=Math.max(1,X(v+(q.w||1)/2)-X(v-(q.w||1)/2)-1);g.fillRect(X(v)-w/2,Y(Math.max(0,q.y[i])),w,Math.abs(Y(0)-Y(q.y[i])))});g.globalAlpha=1;return}
+  if(q.mode!=='pts'){g.beginPath();let st=false;q.x.forEach((v,i)=>{if(!Number.isFinite(q.y[i])){st=false;return}st?g.lineTo(X(v),Y(q.y[i])):g.moveTo(X(v),Y(q.y[i]));st=true});if(q.dash)g.setLineDash(q.dash);g.stroke();g.setLineDash([])}
+  if(q.mode==='pts'||q.mode==='both'){q.x.forEach((v,i)=>{if(!Number.isFinite(q.y[i]))return;g.beginPath();g.arc(X(v),Y(q.y[i]),q.r||3,0,7);q.hollow?g.stroke():g.fill()})}});
+ g.restore();g.strokeStyle='#33465f';g.strokeRect(L,T,pw,ph);g.fillStyle='#dbe5f1';g.font='600 12.5px system-ui';g.textAlign='left';if(s.title)g.fillText(s.title,L,16);
+ g.font='11.5px system-ui';g.fillStyle='#8ea2bb';g.textAlign='center';g.fillText(s.xl||'',L+pw/2,H-8);g.save();g.translate(13,T+ph/2);g.rotate(-Math.PI/2);g.fillText(s.yl||'',0,0);g.restore();
+ let lx=L+8,ly=T+12;g.font='11px system-ui';g.textAlign='left';s.series.forEach((q,k)=>{if(!q.n)return;const c=q.c||PAL[k%PAL.length];const w=g.measureText(q.n).width;if(lx+w+24>L+pw){lx=L+8;ly+=14}g.fillStyle=c;g.fillRect(lx,ly-7,10,3);g.fillStyle='#cdd9e8';g.fillText(q.n,lx+14,ly-3);lx+=w+26})}
+function redrawAll(){for(const id in SPECS)plot(id,SPECS[id])}
+document.querySelectorAll('canvas.plot').forEach(cv=>{const b=document.createElement('button');b.className='png';b.textContent='PNG';b.onclick=()=>{if(!SPECS[cv.id])return;const c=document.createElement('canvas');c.width=1500;c.height=900;const g=c.getContext('2d');g.scale(1.5,1.5);draw(g,1000,600,SPECS[cv.id]);c.toBlob(bl=>download(cv.id+'.png',bl,'image/png'))};if(cv.parentElement.classList.contains('cw'))cv.parentElement.append(b)});
+
+/* =============================================================== calibration data (thesis) */
+const RESIN={g:[0,1.5,3,4.5,6],uts:[97,141.62,118.34,108.64,103.79],E:[2459.1,3563.91,3781.31,4046,4317.08],el:[3.07,4.39,4.35,4.49,4.94]};// Figs 5.1–5.3
+const LAM={EPWM12:{fab:'WM',n:12,uts:166.6,E:3797.81,el:4.39,A:32,P:5331,flex:247.9,Pf:1394},EPCM12:{fab:'CM',n:12,uts:127.11,E:3563.91,el:3.57,A:40,P:5085,flex:154.05,Pf:1541},
+ EPWM6:{fab:'WM',n:6,uts:118.45,E:3915.45,el:3.03,A:28.8,P:3411,flex:226.37,Pf:393},EPCM6:{fab:'CM',n:6,uts:96.06,E:3083.19,el:3.12,A:72,P:6916,flex:137.08,Pf:152}};// Tables 6.1–6.10 (1.5 vol.% GO)
+const DEF={betaWM_uts:.35,betaWM_E:.30,betaWM_el:.50,betaWM_flex:.45,betaCM_uts:.50,betaCM_E:.45,betaCM_el:.60,betaCM_flex:.60,
+ cov_uts:5,cov_E:4,cov_el:8,cov_flex:6,specW:25,lam0:0.002287,goBarrier:0.277,UVref:6,RHref:70,Tref:35,dTref:30,kRH:0.02,Ea:45,kdT:0.01,fabWM:0.85,fabCM:0.95,lamCov:10,lamE:0.5,
+ XcRatio:0.9,S12:24,nu:0.35,rhoGlass:2.54,rhoEp:1.15,rhoGO:1.8,Vf:0.40,priorCov:50,meas:1.0};
+const DESC={betaWM_uts:'GO sensitivity of woven-mat laminate UTS (fraction of resin gain transferred)',betaWM_E:'… woven-mat modulus',betaWM_el:'… woven-mat elongation',betaWM_flex:'… woven-mat flexural strength',
+ betaCM_uts:'GO sensitivity of chopped-mat laminate UTS',betaCM_E:'… chopped-mat modulus',betaCM_el:'… chopped-mat elongation',betaCM_flex:'… chopped-mat flexural strength',
+ cov_uts:'Specimen scatter of UTS (CoV, %)',cov_E:'Scatter of modulus (CoV, %)',cov_el:'Scatter of elongation (CoV, %)',cov_flex:'Scatter of flexural strength (CoV, %)',specW:'Tensile specimen width used to derive thickness from measured area (mm)',
+ lam0:'Degradation rate of neat epoxy at reference condition (1/day) — gives 76 % retention at 120 d',goBarrier:'Max. fractional rate reduction by well-dispersed GO — gives 82 % at 1.5 vol.%',UVref:'Reference UV index',RHref:'Reference RH (%)',Tref:'Reference mean temperature (°C)',dTref:'Reference thermal-cycle amplitude (°C)',
+ kRH:'Humidity sensitivity (1/%RH, exponential)',Ea:'Apparent activation energy (kJ/mol, Arrhenius)',kdT:'Thermal-cycling sensitivity per °C of amplitude',fabWM:'Rate factor for woven-mat laminates (fibre shielding)',fabCM:'Rate factor for chopped-mat laminates',lamCov:'Specimen-to-specimen scatter of degradation rate (CoV, %)',lamE:'Modulus degradation rate relative to strength',
+ XcRatio:'Compressive / tensile strength ratio (Tsai–Wu)',S12:'In-plane shear strength (MPa) — thesis Tsai–Wu sensitivity ≈ 24 MPa',nu:'Poisson ratio (thesis FEA: 0.35)',rhoGlass:'Glass fibre density (g/cm³)',rhoEp:'Epoxy density (g/cm³)',rhoGO:'GO density (g/cm³)',Vf:'Fibre volume fraction (laminates)',priorCov:'Prior CoV on degradation rate for Bayesian inference (%)',meas:'Measurement noise (CoV, %)'};
+let A=JSON.parse(JSON.stringify(DEF));
+
+/* =============================================================== material model */
+const r15=k=>pchip(RESIN.g,RESIN[k],1.5);
+function resinP(g){return{uts:pchip(RESIN.g,RESIN.uts,g),E:pchip(RESIN.g,RESIN.E,g),el:pchip(RESIN.g,RESIN.el,g)}}
+function goEff(g){return clamp((pchip(RESIN.g,RESIN.uts,g)-RESIN.uts[0])/(RESIN.uts[1]-RESIN.uts[0]),0,1)}
+function lamBase(fab,n,k){const a=LAM['EP'+fab+'6'][k],b=LAM['EP'+fab+'12'][k];return a+(b-a)*(n-6)/6}
+function props(cfg){const {g,fab,n}=cfg;const rp=resinP(g);let o;
+ if(fab==='RESIN'){o={uts:rp.uts,E:rp.E,el:rp.el,flex:NaN,t:3,code:`EP/GO${g}`}}
+ else{const f=k=>1+A[`beta${fab}_${k}`]*(resinP(g)[k==='flex'?'uts':k]/r15(k==='flex'?'uts':k)-1);
+  o={uts:lamBase(fab,n,'uts')*f('uts'),E:lamBase(fab,n,'E')*f('E'),el:lamBase(fab,n,'el')*f('el'),flex:lamBase(fab,n,'flex')*f('flex'),t:lamBase(fab,n,'A')/A.specW,code:`EP${fab}${n}-GO${g}`}}
+ const phi=g/100,rm=A.rhoEp*(1-phi)+A.rhoGO*phi;o.rho=fab==='RESIN'?rm:A.Vf*A.rhoGlass+(1-A.Vf)*rm;o.sUTS=o.uts/o.rho;o.sE=o.E/o.rho;return o}
+function cfgNow(){return{g:+$('go').value,fab:$('fab').value,n:+$('nl').value}}
+
+/* =============================================================== environment model */
+function lamRate(cfg,env){const fUV=(0.011+0.002*(env.uv-3))/(0.011+0.002*(A.UVref-3));const fRH=Math.exp(A.kRH*(env.rh-A.RHref));const Tm=(env.tmin+env.tmax)/2,dT=env.tmax-env.tmin;
+ const fT=Math.exp(A.Ea*1000/8.314*(1/(A.Tref+273.15)-1/(Tm+273.15)))*(1+A.kdT*(dT-A.dTref));const fF=cfg.fab==='WM'?A.fabWM:cfg.fab==='CM'?A.fabCM:1;
+ return A.lam0*(1-A.goBarrier*goEff(cfg.g))*fUV*fRH*Math.max(.1,fT)*fF}
+function envNow(){return{uv:+$('uv').value,rh:+$('rh').value,tmin:+$('tmin').value,tmax:+$('tmax').value}}
+
+/* =============================================================== navigation */
+const TABS=[['mat','Material designer'],['test','Virtual test lab'],['age','Ageing & Bayesian'],['uav','UAV structure'],['ai','AI lab'],['doe','Data campaign'],['card','Model card & validation']];
+TABS.forEach(([k,l],i)=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>show(k);$('nav').append(b)});
+function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+k));
+ requestAnimationFrame(()=>{redrawAll();if(k==='uav')uav3d.resize();if(k==='test')drawUTM(lastAnim)});}
+addEventListener('resize',()=>{redrawAll();uav3d.resize()});
+
+/* =============================================================== 1 material designer */
+function updMat(){const c=cfgNow();$('goL').textContent=c.g.toFixed(1);$('nlL').textContent=c.n;$('nl').disabled=c.fab==='RESIN';const p=props(c);$('code').textContent=p.code;$('tCode').textContent=p.code;
+ const ci=(v,cov)=>`<div class="u">± ${fmt(1.96*v*cov/100,v>500?0:1)}</div>`;
+ $('matK').innerHTML=[['Tensile strength',p.uts,'MPa',A.cov_uts],['Young’s modulus',p.E,'MPa',A.cov_E],['Elongation',p.el,'%',A.cov_el],['Flexural strength',p.flex,'MPa',A.cov_flex],['Density (est.)',p.rho,'g/cm³'],['Specific strength',p.sUTS,'kN·m/kg'],['Thickness',p.t,'mm']]
+  .map(([l,v,u,cv])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v,v>500?0:v<10?2:1)} <span class="u">${u}</span></div>${cv?ci(v,cv):''}</div>`).join('');
+ const gs=[],rs={uts:[],E:[],flex:[]},lo={uts:[],E:[],flex:[]},hi={uts:[],E:[],flex:[]};for(let g=0;g<=6.001;g+=.1){gs.push(g);const q=props({...c,g});for(const k of ['uts','E','flex']){rs[k].push(q[k]);const cv=A['cov_'+k]/100;lo[k].push(q[k]*(1-1.96*cv));hi[k].push(q[k]*(1+1.96*cv))}}
+ const exp=k=>{if(c.fab==='RESIN')return k==='flex'?null:{x:RESIN.g,y:RESIN[k],mode:'pts',n:'experiment (thesis)',c:'#fbbf24',r:4};const L=LAM['EP'+c.fab+c.n];return L?{x:[1.5],y:[L[k]],mode:'pts',n:'experiment (thesis)',c:'#fbbf24',r:5}:null};
+ for(const [id,k,t,u] of [['cvMU','uts','Tensile strength','MPa'],['cvME','E','Young’s modulus','MPa'],['cvMF','flex','Flexural strength','MPa']]){const s=[{x:gs,y:lo[k],y2:hi[k],mode:'band',c:'#38bdf8'},{x:gs,y:rs[k],n:'twin',c:'#38bdf8'}];const e=exp(k);if(e)s.push(e);plot(id,{title:t,xl:'GO content (vol.%)',yl:u,series:s,vl:[{x:c.g}]})}
+ $('matNote').innerHTML=c.fab==='RESIN'?'Neat epoxy/GO: direct interpolation of the measured curves (Figs 5.1–5.3). Flexural strength not measured for neat resin.':
+  `Laminate properties are anchored to the measured EP${c.fab}6/EP${c.fab}12 results at 1.5 vol.% GO and scaled with GO through the resin trend (sensitivity β in Model card). ${c.n%6?'<span class="warn">Intermediate layer count: linear interpolation between 6 and 12 layers.</span>':''}${c.g>0&&c.g!==1.5?'<br><span class="warn">Laminates were only tested at 1.5 vol.% GO — other GO levels are model extrapolations.</span>':''}`;
+ const rows=[];const all=[];for(const fab of ['WM','CM'])for(const n of [6,12])all.push(props({g:c.g,fab,n}));const ks=['uts','E','flex','el'];const mx={},mn={};ks.forEach(k=>{mx[k]=Math.max(...all.map(p=>p[k]));mn[k]=Math.min(...all.map(p=>p[k]))});
+ all.forEach(p=>{const sc=mean(ks.map(k=>(p[k]-mn[k])/(mx[k]-mn[k]||1)));rows.push([p.code,p.uts,p.E,p.flex,p.el,p.sUTS,fmt(sc,3)])});rows.sort((a,b)=>b[6]-a[6]);rows[0][0]='★ '+rows[0][0];
+ table($('matCmp'),['Laminate','UTS (MPa)','E (MPa)','Flexural (MPa)','Elong. (%)','Spec. strength','Score'],rows)}
+['go','fab','nl'].forEach(id=>$(id).addEventListener('input',()=>{updMat();updUAV(false)}));
+
+/* =============================================================== 2 virtual test lab */
+let lastTest=null,lastAnim=null,animT=null;
+function curve(P,E,ultS,elPct){// returns strain(%)–stress(MPa) points
+ const ef=elPct/100;const d=ef-ultS/E;const pts=[];if(d>=0){for(let i=0;i<=60;i++){const s=ultS*i/60;pts.push([100*(s/E+d*Math.pow(s/ultS,6)),s])}}
+ else{const Ee=ultS/ef;for(let i=0;i<=60;i++){const s=ultS*i/60;pts.push([100*s/Ee,s])}}pts.push([pts[pts.length-1][0]*1.01,ultS*.15]);return pts}
+function runTest(){reseed();const c=cfgNow(),p=props(c),N=clamp(+$('tN').value|0,1,50),type=$('tType').value,w=+$('tW').value,t=p.t;let L=+$('tL').value;const res=[];
+ for(let i=0;i<N;i++){const S=p.uts*(1+A.cov_uts/100*randn()),E=p.E*(1+A.cov_E/100*randn()),el=Math.max(.3,p.el*(1+A.cov_el/100*randn()));
+  if(type==='tensile'){const Ar=w*t;const pts=curve(0,E,S,el);res.push({id:`T${i+1}`,S,E,el,Pmax:S*Ar,dmax:el/100*L,pts,Ar})}
+  else{const span=L>0&&L<20*t*3?L:16*t;const F=(isFinite(p.flex)?p.flex:p.uts*1.5)*(1+A.cov_flex/100*randn());const Pm=F*2*w*t*t/(3*span);const Ef=E*1.05;const dmax=F*span*span/(6*Ef*t)*(1+0.08*Math.abs(randn()));
+   const pts=[];for(let k=0;k<=50;k++){const dd=dmax*k/50;const lin=48*Ef*(w*t**3/12)/span**3*dd;pts.push([dd,Math.min(lin,Pm*(1-0.15*Math.pow(k/50,4)))])}pts.push([dmax*1.02,Pm*.2]);res.push({id:`F${i+1}`,S:F,E:Ef,el:NaN,Pmax:Pm,dmax,pts,span})}}
+ lastTest={type,cfg:c,code:p.code,w,t,L,res};const ss=res.map(r=>r.S);
+ $('tK').innerHTML=[['Mean strength',mean(ss),'MPa'],['Std. dev.',sd(ss),'MPa'],['Mean peak load',mean(res.map(r=>r.Pmax)),'N'],['Mean modulus',mean(res.map(r=>r.E)),'MPa']].map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v,v>500?0:1)} <span class="u">${u}</span></div></div>`).join('');
+ plot('cvTC',{title:type==='tensile'?'Stress–strain curves':'Load–deflection curves',xl:type==='tensile'?'Strain (%)':'Mid-span deflection (mm)',yl:type==='tensile'?'Stress (MPa)':'Load (N)',series:res.map((r,i)=>({x:r.pts.map(q=>q[0]),y:r.pts.map(q=>q[1]),n:i<6?r.id:null}))});
+ table($('tTab'),type==='tensile'?['Specimen','Area (mm²)','Peak load (N)','UTS (MPa)','E (MPa)','Elong. (%)','Extension (mm)']:['Specimen','Span (mm)','Peak load (N)','Flexural strength (MPa)','Flexural modulus (MPa)','Deflection (mm)'],
+  res.map(r=>type==='tensile'?[r.id,r.Ar,r.Pmax,r.S,r.E,r.el,r.dmax]:[r.id,r.span,r.Pmax,r.S,r.E,r.dmax]));
+ if(type==='tensile'&&c.fab==='WM'&&c.n===12&&Math.abs(c.g-1.5)<1e-6){const d=5331*250/(32*p.E);$('tK').innerHTML+=`<div class="kpi"><div class="l">Check vs thesis FE/test</div><div class="v">${fmt(d,2)} <span class="u">mm @5331 N, 250 mm</span></div><div class="u">test 10.975 mm · FE 11.2 mm</div></div>`}
+ animate(res[0],type)}
+function animate(r,type){clearInterval(animT);let k=0;const n=r.pts.length;animT=setInterval(()=>{lastAnim={r,type,k};drawUTM(lastAnim);k++;if(k>=n)clearInterval(animT)},40)}
+function drawUTM(st){const cv=$('cvUTM');if(!cv||!cv.offsetParent)return;const R=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=R.width*dpr;cv.height=R.height*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const W=R.width,H=R.height;g.fillStyle='#070c14';g.fillRect(0,0,W,H);
+ g.fillStyle='#dbe5f1';g.font='600 12.5px system-ui';g.fillText('Universal testing machine (virtual)',12,18);if(!st)return;const {r,type,k}=st;const q=r.pts[Math.min(k,r.pts.length-1)];const broken=k>=r.pts.length-1;
+ const cx=W/2;g.fillStyle='#1f2d40';g.fillRect(cx-120,30,24,H-50);g.fillRect(cx+96,30,24,H-50);g.fillRect(cx-120,30,240,22);g.fillRect(cx-120,H-42,240,22);
+ if(type==='tensile'){const ext=q[0]*3;const top=70-ext/2,bot=H-70+ext/2;g.fillStyle='#475569';g.fillRect(cx-40,top-26,80,26);g.fillRect(cx-40,bot,80,26);
+  g.fillStyle='#7dd3fc';if(!broken){g.fillRect(cx-14,top,28,bot-top)}else{const m=(top+bot)/2;g.fillRect(cx-14,top,28,m-top-6);g.fillRect(cx-14,m+6,28,bot-m-6);g.strokeStyle='#f87171';g.beginPath();g.moveTo(cx-18,m-3);g.lineTo(cx+18,m+5);g.stroke()}}
+ else{const d=q[0]*4;g.fillStyle='#475569';g.beginPath();g.moveTo(cx-110,H-90);g.lineTo(cx-100,H-70);g.lineTo(cx-120,H-70);g.fill();g.beginPath();g.moveTo(cx+110,H-90);g.lineTo(cx+100,H-70);g.lineTo(cx+120,H-70);g.fill();
+  g.strokeStyle=broken?'#f87171':'#7dd3fc';g.lineWidth=8;g.beginPath();g.moveTo(cx-115,H-94);g.quadraticCurveTo(cx,H-94+2*d,cx+115,H-94);g.stroke();g.lineWidth=1;g.fillStyle='#475569';g.fillRect(cx-8,60,16,H-160+d);}
+ g.fillStyle='#0d1724';g.fillRect(16,H-110,150,70);g.strokeStyle='#22344e';g.strokeRect(16,H-110,150,70);g.fillStyle='#34d399';g.font='600 15px ui-monospace,monospace';
+ const load=type==='tensile'?q[1]*r.Ar:q[1];g.fillText(`${fmt(load,0)} N`,26,H-84);g.fillStyle='#8ea2bb';g.font='12px ui-monospace,monospace';g.fillText(type==='tensile'?`ε ${fmt(q[0],2)} %`:`δ ${fmt(q[0],2)} mm`,26,H-62);g.fillText(r.id+(broken?' — FAILED':''),26,H-46)}
+$('tRun').onclick=runTest;
+$('tCsv').onclick=()=>{if(!lastTest)return;const T=lastTest;let s=header({test:T.type,laminate:T.code,width_mm:T.w,thickness_mm:fmt(T.t,3)});
+ s+=(T.type==='tensile'?'specimen,area_mm2,peak_load_N,UTS_MPa,E_MPa,elongation_pct\n':'specimen,span_mm,peak_load_N,flexural_strength_MPa,flexural_modulus_MPa,deflection_mm\n');
+ for(const r of T.res)s+=(T.type==='tensile'?[r.id,r.Ar,r.Pmax,r.S,r.E,r.el]:[r.id,r.span,r.Pmax,r.S,r.E,r.dmax]).map(v=>typeof v==='number'?v.toFixed(4):v).join(',')+'\n';
+ s+='\n# curves\nspecimen,x,y\n';for(const r of T.res)for(const p of r.pts)s+=`${r.id},${p[0].toFixed(5)},${p[1].toFixed(4)}\n`;download(`twin_${T.type}_${T.code}.csv`,s)};
+
+/* =============================================================== 3 ageing & Bayesian */
+let lastAge=null;
+function ageData(){reseed();const c=cfgNow(),env=envNow(),p=props(c),lam=lamRate(c,env);const D=+$('days').value,dt=Math.max(1,+$('dint').value),n=clamp(+$('arep').value|0,1,20);const obs=[];
+ for(let t=0;t<=D+1e-9;t+=dt)for(let i=0;i<n;i++){const S0=p.uts*(1+A.cov_uts/100*randn());const li=lam*Math.exp(A.lamCov/100*randn()-0.5*(A.lamCov/100)**2);obs.push([t,S0*Math.exp(-li*t)*(1+A.meas/100*randn())])}
+ return{c,env,p,lam,obs}}
+function bayes(obs,priorLam,priorS0,sig){const NL=160,NS=100;const lmax=Math.max(priorLam*4,1e-4),Ls=[],Ss=[];for(let i=0;i<NL;i++)Ls.push(lmax*(i+.5)/NL);const s0m=priorS0,smin=s0m*.7,smax=s0m*1.3;for(let j=0;j<NS;j++)Ss.push(smin+(smax-smin)*(j+.5)/NS);
+ const pc=A.priorCov/100,mu=Math.log(priorLam)-.5*Math.log(1+pc*pc),sg=Math.sqrt(Math.log(1+pc*pc));const lp=[];let mx=-1e300;
+ for(let i=0;i<NL;i++){lp.push([]);for(let j=0;j<NS;j++){const l=Ls[i],S0=Ss[j];let v=-((Math.log(l)-mu)**2)/(2*sg*sg)-Math.log(l)-((S0-priorS0)**2)/(2*(0.1*priorS0)**2);for(const [t,y] of obs){const m=S0*Math.exp(-l*t);v-=(y-m)**2/(2*sig*sig)}lp[i].push(v);if(v>mx)mx=v}}
+ let Z=0;const P=lp.map(r=>r.map(v=>{const e=Math.exp(v-mx);Z+=e;return e}));const mL=new Array(NL).fill(0),mS=new Array(NS).fill(0);for(let i=0;i<NL;i++)for(let j=0;j<NS;j++){P[i][j]/=Z;mL[i]+=P[i][j];mS[j]+=P[i][j]}
+ const draw=()=>{let u=rnd(),acc=0;for(let i=0;i<NL;i++)for(let j=0;j<NS;j++){acc+=P[i][j];if(acc>=u)return[Ls[i]+(rnd()-.5)*lmax/NL,Ss[j]+(rnd()-.5)*(smax-smin)/NS]}return[Ls[NL-1],Ss[NS-1]]};
+ // Metropolis–Hastings chain (for trace plot / thesis-style MCMC)
+ const logp=(l,S0)=>{if(l<=0)return-Infinity;let v=-((Math.log(l)-mu)**2)/(2*sg*sg)-Math.log(l)-((S0-priorS0)**2)/(2*(0.1*priorS0)**2);for(const [t,y] of obs){const m=S0*Math.exp(-l*t);v-=(y-m)**2/(2*sig*sig)}return v};
+ let cl=priorLam,cs=priorS0,cp=logp(cl,cs);const chain=[];let acc=0;const stl=priorLam*.15,sts=priorS0*.01;for(let k=0;k<6000;k++){const nl=cl+stl*randn(),ns=cs+sts*randn();const np=logp(nl,ns);if(Math.log(rnd())<np-cp){cl=nl;cs=ns;cp=np;acc++}chain.push(cl)}
+ return{Ls,Ss,mL,mS,draw,chain,acc:acc/6000,mu,sg}}
+function runAge(real){const c=cfgNow(),env=envNow();let d;if(real){const p=props(c);const obs=$('aPaste').value.trim().split(/\n/).map(l=>l.split(/[,;\s]+/).map(Number)).filter(r=>r.length>=2&&r.every(Number.isFinite));if(obs.length<3){alert('Paste at least 3 rows: day, strength');return}reseed();d={c,env,p,lam:lamRate(c,env),obs,real:true}}else d=ageData();
+ const {p,lam,obs}=d;const sig=Math.max(1e-6,p.uts*Math.sqrt((A.cov_uts/100)**2+(A.meas/100)**2));const B=bayes(obs,lam,p.uts,sig);const D=Math.max(+$('days').value,...obs.map(o=>o[0])),life=+$('life').value,allow=+$('allow').value/100;
+ const tt=[];for(let i=0;i<=80;i++)tt.push(Math.max(D,life)*i/80);const draws=[];for(let k=0;k<1500;k++)draws.push(B.draw());const pm=[],lo=[],hi=[],tm=[];
+ for(const t of tt){const v=draws.map(([l,S0])=>S0*Math.exp(-l*t));pm.push(mean(v));lo.push(quant(v,.025));hi.push(quant(v,.975));tm.push(p.uts*Math.exp(-lam*t))}
+ const lamPost=draws.map(q=>q[0]);const lmean=mean(lamPost),l025=quant(lamPost,.025),l975=quant(lamPost,.975);
+ // reliability at mission life: specimen strength (scatter) above allowable × nominal S0
+ let ok=0;const NR=4000;for(let k=0;k<NR;k++){const [l,S0]=draws[k%draws.length];const s=S0*(1+A.cov_uts/100*randn())*Math.exp(-l*life);if(s>=allow*p.uts)ok++}const Rl=ok/NR;
+ const tAllow=draws.map(([l])=>-Math.log(allow)/l);const ret=Math.exp(-lmean*Math.min(D,120));
+ lastAge={...d,B,tt,pm,lo,hi,lmean,l025,l975,Rl,life,allow,tAllow};
+ $('aK').innerHTML=[['Prior rate λ (model)',lam*1e3,'×10⁻³/day'],['Posterior mean λ',lmean*1e3,'×10⁻³/day'],['95 % CrI λ',`${fmt(l025*1e3,3)}–${fmt(l975*1e3,3)}`,'×10⁻³/day'],['Retention @120 d',ret*100,'%'],[`Reliability @${life} d`,Rl,'P(S ≥ allowable)'],['β index',normInv(clamp(Rl,1e-6,1-1e-6)),''],['Median life to allowable',quant(tAllow,.5),'days'],['MCMC acceptance',B.acc*100,'%']]
+  .map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${typeof v==='string'?v:fmt(v,Math.abs(v)<10?3:1)}</div><div class="u">${u}</div></div>`).join('');
+ $('aNote').innerHTML=`${d.real?'<b>Inference on your pasted measurements.</b> ':'Virtual ageing of '+p.code+' — '}UV ${env.uv}, RH ${env.rh} %, ${env.tmin}–${env.tmax} °C cycles. Degradation model S(t)=S₀·exp(−λt) with λ=f(GO,UV,RH,T) (thesis Eq. for λ; UV trend 0.011→0.025 between UV 3 and 10 kept as ratio). Bayesian posterior by exact grid integration; MCMC chain shown for convergence checking.`;
+ plot('cvAR',{title:'Residual tensile strength — posterior prediction',xl:'Exposure time (days)',yl:'Strength (MPa)',series:[{x:tt,y:lo,y2:hi,mode:'band',c:'#38bdf8'},{x:tt,y:pm,n:'posterior mean',c:'#38bdf8'},{x:tt,y:tm,n:'prior model',c:'#94a3b8',dash:[5,4]},{x:obs.map(o=>o[0]),y:obs.map(o=>o[1]),mode:'pts',n:d.real?'measured':'virtual measurements',c:'#fbbf24',r:3}],hl:[{y:allow*p.uts,t:'allowable',c:'#f87171'}],vl:[{x:life,t:'mission life'}]});
+ const pdfPrior=B.Ls.map(l=>Math.exp(-((Math.log(l)-B.mu)**2)/(2*B.sg*B.sg))/(l*B.sg*Math.sqrt(2*Math.PI)));const dl=B.Ls[1]-B.Ls[0];
+ plot('cvAP',{title:'Degradation rate λ: prior vs posterior',xl:'λ (×10⁻³ per day)',yl:'Density',series:[{x:B.Ls.map(l=>l*1e3),y:pdfPrior.map(v=>v/1e3),n:'prior',c:'#94a3b8'},{x:B.Ls.map(l=>l*1e3),y:B.mL.map(v=>v/dl/1e3),n:'posterior',c:'#34d399'}]});
+ plot('cvAT',{title:'MCMC trace (λ)',xl:'iteration',yl:'λ ×10⁻³',series:[{x:B.chain.map((_,i)=>i),y:B.chain.map(v=>v*1e3),c:'#a78bfa',lw:1}],vl:[{x:1000,t:'burn-in'}]});
+ const gl=[];for(let g=0;g<=6.001;g+=.25)gl.push(g);plot('cvAG',{title:'Retention at 120 days vs GO (twin)',xl:'GO (vol.%)',yl:'Retention (%)',series:[{x:gl,y:gl.map(g=>100*Math.exp(-lamRate({...c,g},env)*120)),n:p.code.replace(/-GO.*/,''),mode:'line'}],vl:[{x:c.g}]});
+ const uvs=[];for(let u=3;u<=10.001;u+=.5)uvs.push(u);plot('cvAU',{title:'Degradation rate vs UV index',xl:'UV index',yl:'λ ×10⁻³/day',series:[{x:uvs,y:uvs.map(u=>lamRate(c,{...env,uv:u})*1e3),n:'twin',mode:'both',r:2}]})}
+$('aRun').onclick=()=>runAge(false);$('aReal').onclick=()=>runAge(true);
+['uv','rh'].forEach(id=>$(id).addEventListener('input',()=>{$('uvL').textContent=$('uv').value;$('rhL').textContent=$('rh').value}));
+$('aCsv').onclick=()=>{const a=lastAge;if(!a)return;let s=header({laminate:a.p.code,UV:a.env.uv,RH_pct:a.env.rh,Tmin_C:a.env.tmin,Tmax_C:a.env.tmax,prior_lambda_per_day:a.lam,posterior_mean_lambda:a.lmean,lambda_CrI95:`${a.l025}-${a.l975}`,reliability_at_life:a.Rl,life_days:a.life,allowable_frac:a.allow,source:a.real?'USER MEASURED DATA (posterior only is model output)':'SIMULATED'});
+ s+='# observations\nday,strength_MPa\n'+a.obs.map(o=>o.map(v=>v.toFixed(4)).join(',')).join('\n')+'\n\n# posterior prediction\nday,mean_MPa,lo95_MPa,hi95_MPa\n'+a.tt.map((t,i)=>[t,a.pm[i],a.lo[i],a.hi[i]].map(v=>v.toFixed(4)).join(',')).join('\n')+'\n';download(`twin_ageing_${a.p.code}.csv`,s)};
+
+/* =============================================================== 4 UAV structure */
+function tsaiWu(s1,s2,t12,Xt,Xc,S){const F1=1/Xt-1/Xc,F11=1/(Xt*Xc),F66=1/(S*S),F12=-.5*F11;// balanced woven: X=Y
+ const a=F11*s1*s1+F11*s2*s2+F66*t12*t12+2*F12*s1*s2,b=F1*s1+F1*s2;const FI=a+b;const sf=a>0?(-b+Math.sqrt(b*b+4*a))/(2*a):(b>0?1/b:Infinity);return{FI,sf}}
+function uavAnalyse(cfg,env,age,caseK,par,samp){const p=props(cfg);const ret=Math.exp(-lamRate(cfg,env)*age),retE=Math.exp(-A.lamE*lamRate(cfg,env)*age);
+ const m=+$('um').value,span=+$('us').value,Lf=+$('ufl').value,b=+$('ufb').value,c=+$('uc').value;const t=p.t/1000;const E=p.E*1e6*retE*(samp?samp.E:1);
+ const Xt=p.uts*ret*(samp?samp.X:1),Xc=A.XcRatio*Xt,S=A.S12*ret*(samp?samp.S:1);const Wt=m*9.81;
+ const h=.12*c,w=.5*c;const Iw=2*(w*t)*(h/2)**2+2*t*h**3/12;const s=span/2;const If=(b**4-(b-2*t)**4)/12,Af=b*b-(b-2*t)**2;
+ let s1=0,t12=0,defl=0,F=0,desc='';const L=par*(samp?samp.L:1);
+ if(caseK==='flight'){const M=L*Wt/2*(4*s/(3*Math.PI));s1=M*(h/2)/Iw/1e6;t12=(L*Wt/2)/(2*h*t)/1e6;defl=L*Wt*s**3/(16*E*Iw)*1000;F=L*Wt;desc=`Elliptic lift, n = ${fmt(L,1)}: root moment ${fmt(M,2)} N·m`}
+ else if(caseK==='wingtest'){const M=L*s;s1=M*(h/2)/Iw/1e6;t12=L/(2*h*t)/1e6;defl=L*s**3/(3*E*Iw)*1000;F=L;desc=`Tip load ${fmt(L,0)} N on cantilever semi-span ${fmt(s,3)} m`}
+ else if(caseK==='fustest'){const M=L*Lf/4;s1=M*(b/2)/If/1e6;t12=(L/2)/(2*b*t)/1e6;defl=L*Lf**3/(48*E*If)*1000;F=L;desc=`Central load ${fmt(L,0)} N, span ${Lf} m`}
+ else{const hgt=L;const k=caseK==='belly'?48*E*If/Lf**3:E*Af/Lf;const dst=Wt/k;F=Wt*(1+Math.sqrt(1+2*hgt/dst));
+  if(caseK==='belly'){const M=F*Lf/4;s1=M*(b/2)/If/1e6;t12=(F/2)/(2*b*t)/1e6;defl=F/k*1000}else{const e=.1*b;s1=-(F/Af+F*e*(b/2)/If)/1e6;t12=0.15*Math.abs(s1);defl=F/k*1000}
+  desc=`${caseK==='belly'?'Belly':'Nose'} impact from ${fmt(hgt,1)} m: peak force ${fmt(F,0)} N (energy method, structural stiffness ${fmt(k,0)} N/m)`}
+ const tw=tsaiWu(s1,0,t12,Xt,Xc,S);return{p,ret,s1,t12,defl,F,FI:tw.FI,sf:tw.sf,desc,Xt,Xc,S,Iw,If,strain:s1/(E/1e6)*1e6}}
+let lastUAV=null,lastMC=null;
+function updUAV(run=true){const ck=$('ucase').value;$('uparL').textContent={flight:'Load factor n',wingtest:'Tip load (N)',fustest:'Central load (N)',belly:'Drop height (m)',nose:'Drop height (m)'}[ck];if(!run)return;
+ const r=uavAnalyse(cfgNow(),envNow(),+$('uage').value,ck,+$('upar').value);lastUAV=r;
+ $('uK').innerHTML=[['Max stress σ',r.s1,'MPa'],['Shear τ',r.t12,'MPa'],['Strain',r.strain,'µε'],['Deflection',r.defl,'mm'],['Tsai–Wu FI',r.FI,r.FI<1?'safe':'FAIL'],['Load safety factor',r.sf,''],['Strength retention',r.ret*100,'%'],['Allowable Xt',r.Xt,'MPa']]
+  .map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${l.startsWith('Tsai')?(v<1?'ok':'bad'):''}">${fmt(v,Math.abs(v)<10?3:1)}</div><div class="u">${u}</div></div>`).join('');
+ $('uNote').innerHTML=`${r.desc}. Laminate ${r.p.code}, skin ${fmt(r.p.t,2)} mm. Wing box idealised as spar box 0.5c × 0.12c; fuselage as ${$('ufb').value} m square tube. <br><span class="note">Thesis field tests (Table 9.1) recorded micro-deformations of a few to ~100 ×10⁻⁶ m at strain-gauge points for 1–20 m drops; the twin reports section-level peak stress and failure index.</span>`;
+ const xs=[],fi=[],sf=[];const P0=+$('upar').value;for(let i=1;i<=40;i++){const v=P0*i/20;const q=uavAnalyse(cfgNow(),envNow(),+$('uage').value,ck,v);xs.push(v);fi.push(q.FI);sf.push(q.defl)}
+ plot('cvU1',{title:'Failure index vs load parameter',xl:$('uparL').textContent,yl:'Tsai–Wu FI',series:[{x:xs,y:fi,n:'FI',c:'#f87171'}],hl:[{y:1,t:'failure',c:'#f87171'}],vl:[{x:P0}]});
+ const ages=[],fa=[];for(let d=0;d<=730;d+=30){ages.push(d);fa.push(uavAnalyse(cfgNow(),envNow(),d,ck,P0).sf)}
+ plot('cvU2',{title:'Safety factor vs age (ageing chamber environment)',xl:'Age (days)',yl:'Load safety factor',series:[{x:ages,y:fa,mode:'both',r:2,c:'#34d399'}],hl:[{y:1,c:'#f87171',t:'SF = 1'}]});
+ uav3d.set(r,ck)}
+function runMC(){reseed();const N=10000,ck=$('ucase').value,P0=+$('upar').value,cfg=cfgNow(),env=envNow(),age=+$('uage').value;const FIs=[];let fail=0;
+ for(let k=0;k<N;k++){const q=uavAnalyse(cfg,env,age,ck,P0,{E:1+A.cov_E/100*randn(),X:1+A.cov_uts/100*randn(),S:1+A.cov_uts/100*randn(),L:1+0.10*randn()});FIs.push(q.FI);if(q.FI>=1)fail++}
+ const R=1-fail/N;lastMC={FIs,R,ck,P0};const mx=Math.max(1.2,quant(FIs,.999));const nb=40,w=mx/nb,hx=[],hy=new Array(nb).fill(0);for(let i=0;i<nb;i++)hx.push((i+.5)*w);for(const v of FIs){const i=Math.floor(v/w);if(i>=0&&i<nb)hy[i]++}
+ plot('cvU3',{title:`Monte Carlo (N = ${N}): R = ${fmt(R,4)}, β = ${fmt(normInv(clamp(R,1e-6,1-1e-6)),2)}`,xl:'Tsai–Wu FI',yl:'count',series:[{x:hx,y:hy,mode:'bar',w,c:'#38bdf8'}],vl:[{x:1,t:'failure',c:'#f87171'}]})}
+$('uRun').onclick=()=>updUAV(true);$('uMC').onclick=runMC;$('ucase').onchange=()=>{const d={flight:4,wingtest:50,fustest:200,belly:3,nose:3}[$('ucase').value];$('upar').value=d;updUAV(true)};
+$('uCsv').onclick=()=>{const r=lastUAV;if(!r)return;let s=header({laminate:r.p.code,load_case:$('ucase').value,parameter:$('upar').value,age_days:$('uage').value,mass_kg:$('um').value,span_m:$('us').value});
+ s+='quantity,value\n'+[['stress_MPa',r.s1],['shear_MPa',r.t12],['strain_microstrain',r.strain],['deflection_mm',r.defl],['peak_force_N',r.F],['TsaiWu_FI',r.FI],['safety_factor',r.sf],['retention',r.ret]].map(x=>x[0]+','+x[1].toFixed(5)).join('\n')+'\n';
+ if(lastMC)s+=`\n# Monte Carlo reliability R=${lastMC.R}\nsample,FI\n`+lastMC.FIs.map((v,i)=>`${i+1},${v.toFixed(5)}`).join('\n');download('twin_uav_structure.csv',s)};
+
+/* ---- 3D UAV view */
+const uav3d=(()=>{let R,S,C,grp,wingL,wingR,fus,ok=false,t0=0,mode='flight',defl=0,col=new THREE.Color('#34d399');
+ function init(){const cv=$('uav3d');try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return}ok=true;R.setPixelRatio(devicePixelRatio);S=new THREE.Scene();S.background=new THREE.Color('#070c14');C=new THREE.PerspectiveCamera(40,1,.01,20);C.position.set(.75,.45,.85);C.lookAt(0,0,0);
+  S.add(new THREE.HemisphereLight(0xdbeafe,0x0f172a,1.0));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(1,2,1);S.add(dl);
+  const grid=new THREE.GridHelper(2,20,0x1e3a5f,0x13243a);grid.position.y=-.25;S.add(grid);grp=new THREE.Group();S.add(grp);
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.1});fus=new THREE.Mesh(new THREE.BoxGeometry(.6,.12,.12),mat(0x7dd3fc));grp.add(fus);
+  const wg=()=>{const g=new THREE.BoxGeometry(.29,.012,.15,24,1,1);return new THREE.Mesh(g,mat(0x34d399))};wingL=wg();wingR=wg();wingL.position.set(0,.06,-.205);wingR.position.set(0,.06,.205);wingL.rotation.y=Math.PI/2;wingR.rotation.y=Math.PI/2;
+  [wingL,wingR].forEach(w=>{w.userData.base=w.geometry.attributes.position.array.slice();grp.add(w)});const tail=new THREE.Mesh(new THREE.BoxGeometry(.08,.01,.22),mat(0x94a3b8));tail.position.set(-.28,.05,0);grp.add(tail);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.08,.09,.01),mat(0x94a3b8));fin.position.set(-.28,.1,0);grp.add(fin);resize();loop()}
+ function bend(w,side){const a=w.geometry.attributes.position,b=w.userData.base;for(let i=0;i<a.count;i++){const x=b[3*i];const u=clamp((side*x+.145)/.29,0,1);a.array[3*i+1]=b[3*i+1]+defl*u*u}a.needsUpdate=true}
+ function loop(){requestAnimationFrame(loop);if(!$('p-uav').classList.contains('on'))return;t0+=.016;grp.rotation.y=Math.sin(t0*.3)*.35;let y=0;
+  if(mode==='belly'||mode==='nose'){const ph=(t0%3)/3;y=ph<.6?.35*(1-(ph/.6)**2):0;grp.rotation.z=mode==='nose'?-.5:0;grp.position.y=y-.12*(mode==='nose'?.3:0)}else{grp.position.y=Math.sin(t0)*.01;grp.rotation.z=0}
+  bend(wingL,-1);bend(wingR,1);R.render(S,C)}
+ function resize(){if(!ok)return;const cv=$('uav3d');const r=cv.getBoundingClientRect();if(!r.width)return;R.setSize(r.width,r.height,false);C.aspect=r.width/r.height;C.updateProjectionMatrix()}
+ function set(r,ck){if(!ok)init();if(!ok)return;mode=ck;const fi=clamp(r.FI,0,1.2)/1.2;col.setHSL((1-fi)*.33,.75,.5);const wingCase=ck==='flight'||ck==='wingtest';
+  (wingCase?[wingL.material,wingR.material]:[fus.material]).forEach(m=>m.color.copy(col));if(!wingCase){wingL.material.color.set(0x34d399);wingR.material.color.set(0x34d399)}else fus.material.color.set(0x7dd3fc);defl=wingCase?clamp(r.defl/1000*3,-.12,.12):0}
+ return{init,resize,set}})();
+
+/* =============================================================== 5 AI lab */
+let lastML=null;
+const FEAT=['GO_vol_pct','woven','layers','UV','RH_pct','Tmean_C','days'];
+function sampleRow(){const fab=rnd()<.5?'WM':'CM',g=+(rnd()*6).toFixed(2),n=6+Math.round(rnd()*6),uv=3+rnd()*7,rh=40+rnd()*55,T=25+rnd()*30,days=Math.round(rnd()*240);const cfg={g,fab,n},env={uv,rh,tmin:T-15,tmax:T+15};
+ const S=props(cfg).uts*Math.exp(-lamRate(cfg,env)*days);return{x:[g,fab==='WM'?1:0,n,uv,rh,T,days],y:S,cfg,env,days}}
+function mlpTrain(X,Y,H,E,onEp){const d=X[0].length;const mx=[],sx=[];for(let j=0;j<d;j++){const c=X.map(r=>r[j]);mx.push(mean(c));sx.push(sd(c)||1)}const my=mean(Y),sy=sd(Y)||1;const Xs=X.map(r=>r.map((v,j)=>(v-mx[j])/sx[j])),Ys=Y.map(v=>(v-my)/sy);
+ const W1=[...Array(H)].map(()=>[...Array(d)].map(()=>randn()*Math.sqrt(1/d))),b1=new Array(H).fill(0),W2=[...Array(H)].map(()=>randn()*Math.sqrt(1/H));let b2=0;
+ const P=[W1.flat(),b1,W2,[b2]];const m=P.map(a=>a.map(()=>0)),v=P.map(a=>a.map(()=>0));let step=0;const lr=.01,B1=.9,B2=.999;
+ const fwd=x=>{const h=W1.map((w,i)=>Math.tanh(w.reduce((s,wj,j)=>s+wj*x[j],b1[i])));return{h,y:h.reduce((s,hi,i)=>s+hi*W2[i],b2)}};
+ const losses=[];let ep=0;return new Promise(res=>{const tick=()=>{for(let e=0;e<10&&ep<E;e++,ep++){const idx=[...Array(Xs.length).keys()].sort(()=>rnd()-.5);let L=0;
+   for(let s0=0;s0<idx.length;s0+=32){const gW1=W1.map(r=>r.map(()=>0)),gb1=new Array(H).fill(0),gW2=new Array(H).fill(0);let gb2=0;const bs=Math.min(32,idx.length-s0);
+    for(let s=s0;s<s0+bs;s++){const x=Xs[idx[s]],{h,y}=fwd(x);const err=y-Ys[idx[s]];L+=err*err;gb2+=err;for(let i=0;i<H;i++){gW2[i]+=err*h[i];const dh=err*W2[i]*(1-h[i]*h[i]);gb1[i]+=dh;for(let j=0;j<d;j++)gW1[i][j]+=dh*x[j]}}
+    const G=[gW1.flat().map(g=>g/bs),gb1.map(g=>g/bs),gW2.map(g=>g/bs),[gb2/bs]];step++;const flatW1=W1.flat();const cur=[flatW1,b1,W2,[b2]];
+    for(let a=0;a<4;a++)for(let k=0;k<cur[a].length;k++){m[a][k]=B1*m[a][k]+(1-B1)*G[a][k];v[a][k]=B2*v[a][k]+(1-B2)*G[a][k]**2;cur[a][k]-=lr*(m[a][k]/(1-B1**step))/(Math.sqrt(v[a][k]/(1-B2**step))+1e-8)}
+    for(let i=0;i<H;i++)for(let j=0;j<d;j++)W1[i][j]=cur[0][i*d+j];for(let i=0;i<H;i++){b1[i]=cur[1][i];W2[i]=cur[2][i]}b2=cur[3][0]}
+   losses.push(L/Xs.length)}onEp(ep/E,losses);if(ep<E)setTimeout(tick,0);else res({predict:x=>fwd(x.map((v,j)=>(v-mx[j])/sx[j])).y*sy+my,losses})};tick()})}
+async function runML(){reseed();const N=clamp(+$('mlN').value|0,100,8000),H=clamp(+$('mlH').value|0,2,64),E=clamp(+$('mlE').value|0,10,3000),nz=+$('mlNz').value/100;
+ const rows=[];for(let i=0;i<N;i++){const r=sampleRow();r.yObs=r.y*(1+nz*randn());rows.push(r)}const nt=Math.floor(N*.8);const tr=rows.slice(0,nt),te=rows.slice(nt);
+ const model=await mlpTrain(tr.map(r=>r.x),tr.map(r=>r.yObs),H,E,(f,l)=>{$('mlBar').style.width=(f*100)+'%';if(l.length%20===0)plot('cvL1',{title:'Training loss (standardised MSE)',xl:'epoch',yl:'loss',series:[{x:l.map((_,i)=>i),y:l,c:'#a78bfa'}]})});
+ const met=set=>{const p=set.map(r=>model.predict(r.x)),y=set.map(r=>r.yObs);const my=mean(y);const ss=y.reduce((s,v)=>s+(v-my)**2,0),se=y.reduce((s,v,i)=>s+(v-p[i])**2,0);return{p,y,R2:1-se/ss,RMSE:Math.sqrt(se/y.length),MAE:mean(y.map((v,i)=>Math.abs(v-p[i])))}};
+ const mt=met(tr),mv=met(te);// permutation importance on test set
+ const imp=FEAT.map((f,j)=>{const xs=te.map(r=>r.x[j]);const sh=[...xs].sort(()=>rnd()-.5);const p=te.map((r,i)=>{const x=[...r.x];x[j]=sh[i];return model.predict(x)});const se=te.reduce((s,r,i)=>s+(r.yObs-p[i])**2,0);return Math.sqrt(se/te.length)-mv.RMSE});
+ lastML={rows,model,mt,mv,imp,nt};
+ $('mlK').innerHTML=[['R² (train)',mt.R2],['R² (test)',mv.R2],['RMSE test',mv.RMSE,'MPa'],['MAE test',mv.MAE,'MPa']].map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v,3)}</div><div class="u">${u||''}</div></div>`).join('');
+ const lo=Math.min(...mv.y,...mv.p),hi=Math.max(...mv.y,...mv.p);plot('cvL2',{title:'Parity plot (test set)',xl:'Twin "measured" strength (MPa)',yl:'ANN prediction (MPa)',series:[{x:mv.y,y:mv.p,mode:'pts',r:2,c:'#38bdf8',n:'test'},{x:[lo,hi],y:[lo,hi],c:'#94a3b8',dash:[4,4]}]});
+ const ord=FEAT.map((f,j)=>[f,imp[j]]).sort((a,b)=>b[1]-a[1]);plot('cvL3',{title:'Permutation feature importance (XAI)',xl:'',yl:'Δ RMSE (MPa)',xticks:Object.fromEntries(ord.map((o,i)=>[i,o[0].replace(/_.*/,'')])),series:[{x:ord.map((_,i)=>i),y:ord.map(o=>Math.max(0,o[1])),mode:'bar',w:.7,c:'#fbbf24'}],xlim:[-.6,ord.length-.4]});
+ const c=cfgNow(),env=envNow(),Tm=(env.tmin+env.tmax)/2,gs=[];for(let g=0;g<=6.001;g+=.2)gs.push(g);const d120=120;
+ plot('cvL4',{title:`ANN vs twin: ${c.fab}${c.n}, UV ${env.uv}, RH ${env.rh}%, ${d120} d`,xl:'GO (vol.%)',yl:'Retained UTS (MPa)',series:[{x:gs,y:gs.map(g=>props({...c,fab:c.fab==='RESIN'?'WM':c.fab,g}).uts*Math.exp(-lamRate({...c,fab:c.fab==='RESIN'?'WM':c.fab,g},env)*d120)),n:'twin (physics-based)',c:'#34d399'},{x:gs,y:gs.map(g=>model.predict([g,c.fab==='CM'?0:1,c.n,env.uv,env.rh,Tm,d120])),n:'ANN surrogate',c:'#38bdf8',dash:[5,4]}]});
+ $('mlNote').innerHTML=`Dataset: ${N} twin samples (80/20 split), inputs ${FEAT.join(', ')}; target = retained tensile strength with ${fmt(nz*100,1)} % label noise. Network: ${FEAT.length}–${H}–1, tanh, Adam (lr 0.01), ${E} epochs. Use this to generate ANN/XAI results for new papers — and report that the training data are twin-generated.`}
+$('mlRun').onclick=runML;
+$('mlCsv').onclick=()=>{const L=lastML;if(!L)return;let s=header({dataset:'ANN training/test data',n:L.rows.length,R2_test:L.mv.R2,RMSE_test:L.mv.RMSE});s+=FEAT.join(',')+',true_strength_MPa,noisy_label_MPa,ann_prediction_MPa,split\n';
+ L.rows.forEach((r,i)=>{s+=r.x.map(v=>+v.toFixed(4)).join(',')+`,${r.y.toFixed(4)},${r.yObs.toFixed(4)},${L.model.predict(r.x).toFixed(4)},${i<L.nt?'train':'test'}\n`});download('twin_ann_dataset.csv',s)};
+
+/* =============================================================== 6 data campaign */
+let lastDOE=null;
+const lst=id=>$(id).value.split(',').map(s=>s.trim()).filter(Boolean);
+function header(extra){const h={generator:`GO/Epoxy UAV Composite Digital Twin v${VERSION}`,data_type:'SIMULATED (model-generated, not measured)',calibration:'S. Maharana PhD thesis (BPUT 2026): Figs 5.1-5.3, Tables 6.1-6.10, Ch.10 ageing',seed:$('seed').value,generated:new Date().toISOString(),...extra,assumptions:JSON.stringify(A)};
+ return Object.entries(h).map(([k,v])=>`# ${k}: ${v}`).join('\n')+'\n'}
+function runDOE(){reseed();const G=lst('dGO').map(Number),F=lst('dFab'),NL=lst('dNL').map(Number),UV=lst('dUV').map(Number),RH=lst('dRH').map(Number),TT=lst('dT').map(Number),DD=lst('dD').map(Number),R=clamp(+$('dR').value|0,1,50);const rows=[];
+ for(const g of G)for(const fab of F)for(const n of NL)for(const uv of UV)for(const rh of RH)for(const T of TT){const cfg={g,fab,n},env={uv,rh,tmin:T-15,tmax:T+15};const p=props(cfg),lam=lamRate(cfg,env);
+  for(let rep=1;rep<=R;rep++){const S0=p.uts*(1+A.cov_uts/100*randn()),E0=p.E*(1+A.cov_E/100*randn()),el=p.el*(1+A.cov_el/100*randn()),Ff=p.flex*(1+A.cov_flex/100*randn());const li=lam*Math.exp(A.lamCov/100*randn()-0.5*(A.lamCov/100)**2);
+   for(const d of DD){const k=Math.exp(-li*d),kE=Math.exp(-A.lamE*li*d);rows.push([p.code,g,fab,n,uv,rh,T,d,rep,S0*k*(1+A.meas/100*randn()),E0*kE,el*Math.sqrt(k),Ff*k,k*100,lam])}}}
+ lastDOE=rows;const H=['laminate','GO_vol_pct','reinforcement','layers','UV_index','RH_pct','Tmean_C','age_days','replicate','UTS_MPa','E_MPa','elongation_pct','flexural_MPa','retention_pct','model_lambda_per_day'];
+ table($('dTab'),H,rows.slice(0,200));$('dInfo').innerHTML=`${rows.length} rows · ${G.length*F.length*NL.length*UV.length*RH.length*TT.length} conditions × ${R} replicates × ${DD.length} ages`;
+ const f0=F[0],n0=NL[0],uv0=UV[0],rh0=RH[0],T0=TT[0];const ser=G.map(g=>{const sel=rows.filter(r=>r[1]===g&&r[2]===f0&&r[3]===n0&&r[4]===uv0&&r[5]===rh0&&r[6]===T0);return{x:DD,y:DD.map(d=>mean(sel.filter(r=>r[7]===d).map(r=>r[9]))),mode:'both',n:`GO ${g}`,r:3}});
+ plot('cvD1',{title:`Mean UTS vs age (EP${f0}${n0}, UV ${uv0}, RH ${rh0}%)`,xl:'Age (days)',yl:'UTS (MPa)',series:ser});
+ const dl=DD[DD.length-1];const ser2=UV.map(uv=>({x:G,y:G.map(g=>mean(rows.filter(r=>r[1]===g&&r[2]===f0&&r[3]===n0&&r[4]===uv&&r[5]===rh0&&r[6]===T0&&r[7]===dl).map(r=>r[13]))),mode:'both',n:`UV ${uv}`,r:3}));
+ plot('cvD2',{title:`Retention at ${dl} d vs GO`,xl:'GO (vol.%)',yl:'Retention (%)',series:ser2})}
+$('dRun').onclick=runDOE;
+$('dCsv').onclick=()=>{if(!lastDOE)return;let s=header({design:'full factorial',GO:$('dGO').value,reinforcement:$('dFab').value,layers:$('dNL').value,UV:$('dUV').value,RH:$('dRH').value,Tmean:$('dT').value,ages:$('dD').value,replicates:$('dR').value});
+ s+='laminate,GO_vol_pct,reinforcement,layers,UV_index,RH_pct,Tmean_C,age_days,replicate,UTS_MPa,E_MPa,elongation_pct,flexural_MPa,retention_pct,model_lambda_per_day\n'+lastDOE.map(r=>r.map(v=>typeof v==='number'?+v.toFixed(5):v).join(',')).join('\n')+'\n';download(`twin_campaign_seed${$('seed').value}.csv`,s)};
+$('dJson').onclick=()=>download('twin_model_card.json',JSON.stringify(modelCard(),null,2),'application/json');
+function modelCard(){return{name:'GO/Epoxy UAV Composite Digital Twin',version:VERSION,data_type:'All outputs are SIMULATED',calibration_data:{resin_GO_curves:RESIN,laminates_at_1p5vol_GO:LAM,ageing:'76 % (neat) and 82 % (1.5 vol.% GO) UTS retention at 120 d; UV trend of lambda 0.011->0.025 for UV 3->10 (ratio)',FE_check:'EPWM12 5331 N, 250 mm: test 10.975 mm, FE 11.2 mm'},
+ models:{material:'PCHIP in GO for resin; laminate = measured 1.5 vol.% value x (1 + beta (resin(g)/resin(1.5) - 1)); linear in layers 6-12',ageing:'S(t)=S0 exp(-lambda t); lambda = lam0 (1 - b f_GO) f_UV f_RH f_T f_fab',bayes:'grid posterior over (lambda,S0), lognormal prior on lambda, Gaussian likelihood; Metropolis-Hastings trace',uav:'beam/tube section models, elliptic lift, energy-method drop impact, Tsai-Wu plane stress; Monte Carlo 10,000',ai:'MLP tanh, Adam, permutation importance'},
+ assumptions:A,validity:{GO_vol_pct:[0,6],layers:[6,12],UV:[3,10],RH_pct:[30,95],T_C:[15,70],age_days:[0,730]}}}
+
+/* =============================================================== 7 model card */
+function updCard(){const rows=[];RESIN.g.forEach((g,i)=>{const p=props({g,fab:'RESIN',n:12});rows.push([`Resin GO ${g}`,'UTS',RESIN.uts[i],p.uts],[`Resin GO ${g}`,'E',RESIN.E[i],p.E],[`Resin GO ${g}`,'Elong.',RESIN.el[i],p.el])});
+ for(const [k,L] of Object.entries(LAM)){const p=props({g:1.5,fab:L.fab,n:L.n});rows.push([k,'UTS',L.uts,p.uts],[k,'E',L.E,p.E],[k,'Elong.',L.el,p.el],[k,'Flexural',L.flex,p.flex])}
+ table($('cCal'),['Specimen','Property','Thesis','Twin','Δ %'],rows.map(r=>[...r,fmt((r[3]/r[2]-1)*100,2)]));
+ const env={uv:A.UVref,rh:A.RHref,tmin:A.Tref-A.dTref/2,tmax:A.Tref+A.dTref/2};const r0=100*Math.exp(-lamRate({g:0,fab:'RESIN',n:12},env)*120),r15=100*Math.exp(-lamRate({g:1.5,fab:'RESIN',n:12},env)*120);
+ const uvr=lamRate({g:1.5,fab:'RESIN'},{...env,uv:10})/lamRate({g:1.5,fab:'RESIN'},{...env,uv:3});const d=5331*250/(32*props({g:1.5,fab:'WM',n:12}).E);
+ table($('cChk'),['Check','Reference (thesis)','Twin','Status'],[['EPWM12 elongation at 5331 N, 250 mm gauge','10.975 mm (test), 11.2 mm (FE)',fmt(d,3)+' mm',Math.abs(d/10.975-1)<.05?'<span class="ok">within 5 %</span>':'<span class="warn">check</span>'],
+  ['Neat epoxy retention, 120 d (reference chamber)','76 %',fmt(r0,1)+' %','calibrated'],['1.5 vol.% GO retention, 120 d','82 %',fmt(r15,1)+' %','calibrated'],['λ ratio UV 10 / UV 3','0.025/0.011 = 2.27',fmt(uvr,2),'calibrated'],
+  ['Optimum GO for strength','1.5 vol.% (Fig 5.1)',`${fmt([...Array(61).keys()].map(i=>i/10).reduce((b,g)=>props({g,fab:'RESIN'}).uts>props({g:b,fab:'RESIN'}).uts?g:b,0),1)} vol.%`,'reproduced'],
+  ['Best laminate (highest UTS)','EPWM12 (Tables 6.9–6.10, K-means Ch.6)',(()=>{const all=['WM','CM'].flatMap(f=>[6,12].map(n=>[f,n]));return 'EP'+all.reduce((b,x)=>props({g:1.5,fab:x[0],n:x[1]}).uts>props({g:1.5,fab:b[0],n:b[1]}).uts?x:b)[0]+all.reduce((b,x)=>props({g:1.5,fab:x[0],n:x[1]}).uts>props({g:1.5,fab:b[0],n:b[1]}).uts?x:b)[1]})(),'reproduced']]);
+ $('cAss').innerHTML='<table><tr><th>Parameter</th><th>Value</th><th>Meaning</th></tr>'+Object.keys(DEF).map(k=>`<tr><td><code>${k}</code></td><td><input data-k="${k}" value="${A[k]}" style="width:90px"></td><td class="note">${DESC[k]||''}</td></tr>`).join('')+'</table>';
+ $('cAss').querySelectorAll('input').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(Number.isFinite(v)){A[i.dataset.k]=v;refreshAll()}});
+ $('cDom').innerHTML=`<p>GO 0–6 vol.% (measured for neat resin; laminates measured only at 1.5 vol.%) · layers 6–12 (glass woven or chopped mat, hand lay-up) · UV index 3–10 · RH 30–95 % · mean temperature 15–70 °C · ageing ≤ 730 days (calibration ≤ 120 d). In campaigns, modulus degrades at λ<sub>E</sub> = lamE·λ and elongation scales with √(strength retention) — both are twin assumptions, not measured.</p>
+ <p class="warn">Outside these ranges results are extrapolations. Thesis inconsistencies the twin resolves by convention: Chapter 5–6 report GO in vol.% (1.5–6 %), while Chapter 10 uses 0.5–1.5 wt.% and predicts ~295–300 MPa peaks at 3.5–4 vol.%, above the measured 166.6 MPa — the twin follows the measured Chapter 5–6 data. EPCM12’s modulus (3563.91 MPa) equals the 1.5 vol.% resin value in Fig 5.2; verify which is correct.</p>`;
+ $('cMeth').value=`Simulated data were generated with a calibrated digital twin of glass-fibre/epoxy laminates reinforced with graphene oxide (GO/Epoxy UAV Composite Digital Twin v${VERSION}, random seed ${$('seed').value}). The material model interpolates measured tensile strength, modulus and elongation of epoxy/GO at 0–6 vol.% GO and the measured tensile and three-point flexural properties of EPWM6/12 and EPCM6/12 laminates at 1.5 vol.% GO, with specimen scatter represented by normally distributed coefficients of variation (UTS ${A.cov_uts} %, modulus ${A.cov_E} %, elongation ${A.cov_el} %, flexural ${A.cov_flex} %). Environmental degradation follows S(t) = S0·exp(−λt), with λ depending on GO content, UV index, relative humidity and temperature (Arrhenius, Ea = ${A.Ea} kJ/mol), calibrated to 76 % and 82 % strength retention after 120 days for neat and 1.5 vol.% GO epoxy. Bayesian inference used a log-normal prior on λ (CoV ${A.priorCov} %) and a Gaussian likelihood, evaluated by grid integration with a Metropolis–Hastings chain for convergence checks. UAV structural responses used thin-walled beam idealisations with the Tsai–Wu criterion (S12 = ${A.S12} MPa, Xc/Xt = ${A.XcRatio}) and 10,000-sample Monte Carlo reliability analysis. All values reported from the twin are model predictions, not physical measurements.`;
+ $('provBox').innerHTML=`<b>Provenance — read before publishing.</b> Every number this twin exports is <b>simulated</b>. It is calibrated to the thesis experiments, but it is not new experimental evidence. In papers, label these results as “digital-twin / simulated data”, cite the twin version and seed (written into each CSV header), keep measured and simulated data visibly separate, and validate key predictions against at least a few new physical tests where possible.`}
+$('cReset').onclick=()=>{A=JSON.parse(JSON.stringify(DEF));refreshAll()};
+function refreshAll(){updMat();updCard();updUAV(true)}
+$('seed').onchange=()=>reseed();
+$('uvL').textContent=$('uv').value;$('rhL').textContent=$('rh').value;
+show('mat');refreshAll();
+</script>
+</body>
+</html>
